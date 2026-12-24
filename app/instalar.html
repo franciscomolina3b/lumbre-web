@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Instalar Lumbre</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#080607">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="css/app.css">
+<style>
+main{max-width:620px;margin:0 auto;padding-bottom:60px}
+h1{font:700 clamp(54px,14vw,88px)/.95 var(--num);text-transform:uppercase;margin:4vh 0 12px}
+.lead{font-size:17px;color:var(--ink2);margin-bottom:22px}
+.quien{display:flex;gap:6px;padding:5px;border-radius:28px;background:rgba(255,255,255,.07);border:1px solid var(--line);margin-bottom:16px}
+.quien button{flex:1;min-height:46px;border-radius:23px;color:var(--ink2)}.quien [aria-pressed=true]{background:var(--fire);color:var(--dark);font-weight:600}
+section h2{font:700 34px/1 var(--num);text-transform:uppercase;margin-bottom:16px}section{margin-bottom:14px}section h3{font-size:16px;margin:22px 0 10px}
+.pasos{margin:0}.pasos .ic{width:20px;height:20px}.pasos b{margin-top:-2px}section p{color:var(--ink2);margin-top:18px}
+.fin{margin-top:22px}
+.pasos a{color:var(--wax)}</style>
+</head>
+<body>
+<div class="room" aria-hidden="true"><i class="ember"></i><i class="dusk"></i><i class="moon"></i></div>
+<main>
+<h1>Ponla en tu pantalla</h1>
+<p class="lead">Se tarda un minuto. Después se abre desde su icono, como cualquier app, y funciona sin conexión.</p>
+<div class="quien" id="quien" hidden><button type="button" data-v="iphone">iPhone o iPad</button><button type="button" data-v="android">Android</button><button type="button" data-v="pc">Ordenador</button></div>
+<section class="card" id="iphone"><h2>iPhone o iPad</h2><ol class="pasos">
+<li><b>1</b><span>Abre <a href="./">Lumbre</a> en <strong>Safari</strong>. Si estás en Instagram, copia la dirección y pégala en Safari.</span></li>
+<li><b>2</b><span>Toca Compartir <svg class="ic" viewBox="0 0 24 24" aria-label="cuadrado con una flecha hacia arriba" role="img"><path d="M12 15V3.5M8 7l4-3.8L16 7M7 10.5H5.5v10h13v-10H17"/></svg>. Si no lo ves, toca antes los tres puntos.</span></li>
+<li><b>3</b><span>Elige <strong>Añadir a pantalla de inicio</strong> y confirma.</span></li>
+<li><b>4</b><span>Ábrela desde su icono y elige allí tus hábitos.</span></li></ol>
+<p>Hazlo antes de apuntar nada: lo que marques en Safari no pasa a la app instalada.</p></section>
+<section class="card" id="android"><h2>Android</h2><ol class="pasos">
+<li><b>1</b><span>Abre <a href="./">Lumbre</a> en <strong>Chrome</strong>.</span></li>
+<li><b>2</b><span>Toca el menú de los tres puntos y elige <strong>Instalar aplicación</strong> o <strong>Añadir a pantalla de inicio</strong>.</span></li>
+<li><b>3</b><span>Ábrela desde su icono.</span></li></ol></section>
+<section class="card" id="pc"><h2>Ordenador</h2>
+<h3>Chrome o Edge, en Windows o Mac</h3><ol class="pasos">
+<li><b>1</b><span>Abre <a href="./">Lumbre</a>.</span></li>
+<li><b>2</b><span>Pulsa el icono de instalar, a la derecha de la barra de direcciones. También está en el menú del navegador.</span></li>
+<li><b>3</b><span>Se abrirá en su propia ventana, con su icono.</span></li></ol>
+<h3>Safari en Mac</h3><ol class="pasos">
+<li><b>1</b><span>Abre <a href="./">Lumbre</a>.</span></li>
+<li><b>2</b><span>En el menú Archivo, elige <strong>Añadir al Dock</strong>. Necesita macOS Sonoma o posterior.</span></li>
+<li><b>3</b><span>Ábrela desde el Dock.</span></li></ol></section>
+<section class="card"><h2>Tus datos son tuyos</h2><span>Todo se guarda sólo en cada dispositivo: lo que apuntes en el móvil no aparece en el ordenador. Si vas a cambiar de móvil o a borrar la app, guarda antes una copia en Más, Tus datos.</span></section>
+<div class="fin"><a class="btn main" href="./">Abrir Lumbre</a></div>
+</main>
+<script>
+var u=navigator.userAgent,q=document.getElementById('quien'),v=/iPhone|iPad|iPod/.test(u)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)?'iphone':/Android/.test(u)?'android':'pc';
+function ver(x){['iphone','android','pc'].forEach(function(i){document.getElementById(i).hidden=i!==x});q.querySelectorAll('button').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.v===x)})}
+q.hidden=false;q.onclick=function(e){var b=e.target.closest('button');if(b)ver(b.dataset.v)};ver(v);
+</script>
+</body>
+</html>
