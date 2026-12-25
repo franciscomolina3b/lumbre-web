@@ -1,4 +1,4 @@
-import { $, h, icon, calm, today, plural, monday, key } from './util.js';
+import { $, h, icon, calm, today, plural, monday, key, parse, plus } from './util.js';
 import { S, DEMO, clean, replace, reload, save, setOnFail, isEmpty, dayState, uid, live, cat } from './store.js';
 import { dialog, close, toast, tips } from './ui.js';
 import { vision } from './vision.js';
@@ -74,7 +74,7 @@ function welcome() {
   // Lo elegido se guarda al pulsar «Encender»; antes se puede cambiar todo
   let mine = [];
   const go = h('button', { class: 'btn main', disabled: true, onclick: () => {
-    S.habits.push(...mine); save(); if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); if (view() === 'hoy') paint(true); else location.hash = 'hoy'; } }, 'Encender');
+    S.habits.push(...mine); save(); anota(); if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); if (view() === 'hoy') paint(true); else location.hash = 'hoy'; } }, 'Encender');
   const toggle = (p, i) => {
     if (mine.some(x => x.pick === i)) mine = mine.filter(x => x.pick !== i);
     else { const x = { id: uid(), icon: p[0], name: p[1], cat: p[2], goal: p[3], units: p[4], from: key(monday(new Date())), to: null }; Object.defineProperty(x, 'pick', { value: i }); mine.push(x); }
@@ -106,17 +106,33 @@ function data() {
 // El diario ya no está en la app; quien escribió en él puede llevarse sus páginas
 function paginas() { descarga(new File([Object.keys(S.journal).sort().map(k => k + '\n' + S.journal[k]).join('\n\n')], 'lumbre-diario.txt', { type: 'text/plain' }), 'Diario enviado a tus descargas'); }
 async function descarga(f, dicho) {
-  if (ios && navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f] }); close(); toast('Compartido'); } catch (e) { if (e.name !== 'AbortError') { close(); toast('No se ha podido guardar'); } } return; }
-  const u = URL.createObjectURL(f), a = h('a', { href: u, download: f.name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 2e4); close(); toast(dicho);
+  if (ios && navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f] }); close(); toast('Compartido'); return true; } catch (e) { if (e.name !== 'AbortError') { close(); toast('No se ha podido guardar'); } } return; }
+  const u = URL.createObjectURL(f), a = h('a', { href: u, download: f.name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 2e4); close(); toast(dicho); return true;
 }
 function backup() {
-  descarga(new File([JSON.stringify(S)], 'lumbre-copia-' + today() + '.json', { type: 'application/json' }), 'Copia enviada a tus descargas');
+  descarga(new File([JSON.stringify(S)], 'lumbre-copia-' + today() + '.json', { type: 'application/json' }), 'Copia enviada a tus descargas').then(ok => { if (ok) anota(); });
 }
+// Una vez al mes, al abrir Lumbre, recuerda guardar la copia. Cuenta desde la última copia o el último aviso
+const AVISO = 'lumbre.copia'; let avisado = '';
+function anota() { if (DEMO) return; avisado = today(); try { localStorage.setItem(AVISO, avisado); } catch (e) {} }
+function recuerda() {
+  if (DEMO || isEmpty() || document.hidden || $('dlg').open || /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)) return;
+  let u = avisado; try { u = localStorage.getItem(AVISO) || u; } catch (e) {}
+  // Quien ya usaba Lumbre antes de este aviso cuenta desde su primer hábito
+  if (!/^\d{4}-\d\d-\d\d$/.test(u)) u = S.habits.map(x => x.from).sort()[0] || today();
+  if (u > today()) { anota(); return; }
+  if (key(plus(parse(u), 30)) > today()) { if (!avisado) { avisado = u; try { localStorage.setItem(AVISO, u); } catch (e) {} } return; }
+  const d = dialog('Guarda tu copia del mes', h('p', {}, 'Lo que apuntas sólo está en este dispositivo. Si se borran los datos del navegador o quitas el icono, puedes perderlo.'), h('p', {}, 'Guarda el archivo fuera de Lumbre, por ejemplo en tu correo o en la nube.'),
+    h('div', { class: 'acts' }, h('button', { class: 'btn main', onclick: backup }, 'Guardar una copia'), h('button', { class: 'btn', onclick: () => { anota(); close(); } }, 'Ahora no')),
+    h('p', { class: 'note' }, 'Te lo recordamos una vez al mes. También puedes guardarla cuando quieras desde Datos.'));
+  d.addEventListener('cancel', anota); d.addEventListener('close', () => d.removeEventListener('cancel', anota), { once: true });
+}
+setTimeout(recuerda, 1800); document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(recuerda, 1800); });
 $('file').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return; let o = null; try { o = clean(JSON.parse(await f.text())); } catch (x) {}
   if (!o) { dialog('No es una copia de Lumbre', h('p', {}, 'Elige el archivo que guardaste desde Datos. Su nombre empieza por «lumbre-copia».'), h('div', { class: 'acts' }, h('button', { class: 'btn', onclick: close }, 'Cerrar'))); return; }
   dialog('Restaurar esta copia', h('p', {}, `Tiene ${plural(o.habits.filter(x => !x.to).length, 'hábito', 'hábitos')}, ${plural(o.tasks.length, 'tarea', 'tareas')} y ${plural(Object.keys(o.marks).length, 'día marcado', 'días marcados')}. Sustituirá todo lo que tienes ahora.`),
-    h('div', { class: 'acts' }, h('button', { class: 'btn main', onclick: () => { close(); if (replace(o)) { paint(); toast('Copia restaurada'); } } }, 'Sustituir'), h('button', { class: 'btn', onclick: close }, 'Cancelar')));
+    h('div', { class: 'acts' }, h('button', { class: 'btn main', onclick: () => { close(); if (replace(o)) { anota(); paint(); toast('Copia restaurada'); } } }, 'Sustituir'), h('button', { class: 'btn', onclick: close }, 'Cancelar')));
 };
 setOnFail(() => toast('No se ha podido guardar. Libera espacio o sal del modo privado.'));
 
