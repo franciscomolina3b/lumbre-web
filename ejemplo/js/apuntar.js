@@ -1,7 +1,7 @@
 // Botón redondo del menú: escribe una frase y la app la coloca en su día. Todo ocurre en el dispositivo.
 import { h, key, plus, parse, fmt, cap, today } from './util.js';
 import { S, save, uid } from './store.js';
-import { dialog, close, toast, catChoice, choice } from './ui.js';
+import { dialog, close, toast, catChoice } from './ui.js';
 import { part } from './forms.js';
 
 const DAYS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'], MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
@@ -26,11 +26,10 @@ export function understand(text, now = new Date()) {
 export function apuntar(ctx) {
   const seen = h('p', { class: 'seen', 'aria-live': 'polite' }), box = h('textarea', { class: 'say jot', rows: 3, maxlength: 600, 'aria-label': 'Qué quieres apuntar', placeholder: 'Mañana por la tarde llamar a Ana' });
   const f = h('form', { onsubmit: e => { e.preventDefault(); const t = box.value.trim(); if (!t) { box.focus(); return; } const v = Object.fromEntries(new FormData(f)); close();
-    if (v.kind === 'diario') { const k = today(); S.journal[k] = ((S.journal[k] ? S.journal[k] + '\n' : '') + t).slice(0, 6000); save(); ctx.refresh(); toast('Guardado en tu diario de hoy'); return; }
     const u = understand(t); S.tasks.push({ id: uid(), done: null, cat: v.cat, ...u }); save(); ctx.refresh(); toast(where(u)); } },
-    box, seen, choice('Guardar en', 'kind', [{ id: 'tarea', name: 'Tareas' }, { id: 'diario', name: 'Diario' }], 'tarea'), h('div', { class: 'areas' }, catChoice('mente')), h('div', { class: 'acts' }, h('button', { class: 'btn main' }, 'Guardar'), h('button', { type: 'button', class: 'btn', onclick: close }, 'Cancelar')));
+    box, seen, catChoice('mente'), h('div', { class: 'acts' }, h('button', { class: 'btn main' }, 'Guardar'), h('button', { type: 'button', class: 'btn', onclick: close }, 'Cancelar')));
   const where = u => (!u.date ? 'Algún día' : (u.date === today() ? 'Hoy' : u.date === key(plus(new Date(), 1)) ? 'Mañana' : cap(fmt(parse(u.date), { weekday: 'long', day: 'numeric', month: 'long' }))) + ', ' + { m: 'por la mañana', t: 'por la tarde', n: 'por la noche' }[u.part]) + (u.flag ? ', importante' : '') + ': ' + u.name;
-  const show = () => { const d = new FormData(f).get('kind') === 'diario'; f.querySelector('.areas').hidden = d; const t = box.value.trim(); seen.textContent = d ? 'Se añadirá a la página de hoy.' : t ? where(understand(t)) : 'Di cuándo con tus palabras: «el viernes», «esta noche», «algún día».'; };
-  f.addEventListener('input', show); box.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && new FormData(f).get('kind') === 'tarea') { e.preventDefault(); f.requestSubmit(); } });
+  const show = () => { const t = box.value.trim(); seen.textContent = t ? where(understand(t)) : 'Di cuándo con tus palabras: «el viernes», «esta noche», «algún día».'; };
+  f.addEventListener('input', show); box.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); f.requestSubmit(); } });
   dialog('Apuntar', f); show(); box.focus();
 }

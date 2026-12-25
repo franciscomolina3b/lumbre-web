@@ -59,7 +59,8 @@ function demo() {
   }
   s.marks[t] = { d0: 3, d2: 1 };
   const T = (name, c, part, off, done, flag) => s.tasks.push({ id: 't' + s.tasks.length, name, cat: c, part, date: key(plus(now, off)), done: done ? key(plus(now, off)) : null, flag: !!flag });
-  for (let d = new Date(y, 0, 3); key(plus(d, 8)) < t; d = plus(d, 2)) s.tasks.push({ id: 'o' + key(d), name: 'Recado', cat: CATS[Math.floor(rnd() * 5)].id, part: 'm', date: key(d), done: key(d), flag: false });
+  const HECHAS = { cuerpo: ['Comprar fruta', 'Reservar pista de pádel', 'Cambiar las sábanas'], mente: ['Devolver el libro', 'Ordenar los apuntes', 'Limpiar el correo'], dinero: ['Pagar el alquiler', 'Revisar el recibo de la luz', 'Pasar dinero al ahorro'], gente: ['Felicitar a Ana', 'Comprar un regalo', 'Cena con el equipo'], crear: ['Editar las fotos', 'Afinar la guitarra', 'Boceto del cartel'] };
+  for (let d = new Date(y, 0, 3), i = 0; key(plus(d, 8)) < t; d = plus(d, 2), i++) { const c = CATS[Math.floor(rnd() * 5)].id; s.tasks.push({ id: 'o' + key(d), name: HECHAS[c][i % 3], cat: c, part: 'm', date: key(d), done: key(d), flag: false }); }
   T('Enviar la factura de diciembre', 'dinero', 'm', 0, 0, 1); T('Comprar pan y fruta', 'cuerpo', 'm', 0);
   T('Elegir las fotos del viaje', 'crear', 't', 0); T('Responder a Marta', 'gente', 't', 0);
   T('Preparar la mochila', 'cuerpo', 'n', 0); T('Escribir tres líneas', 'mente', 'n', 0);
@@ -69,7 +70,6 @@ function demo() {
   [['Leer 24 libros', 'mente', 24, 19], ['Ahorrar 3.000 €', 'dinero', 3000, 2350], ['12 canciones', 'crear', 12, 7]].forEach((g, i) => s.goals.push({ id: 'g' + i, name: g[0], cat: g[1], target: g[2], now: g[3] }));
   T('Pedir cita en el dentista', 'cuerpo', 'm', 12); T('Buscar vuelos de verano', 'gente', 't', 24);
   ['Aprender a hacer pan', 'Imprimir el álbum de fotos', 'Curso de cerámica'].forEach((name, i) => s.tasks.push({ id: 'a' + i, name, cat: ['cuerpo', 'gente', 'crear'][i], part: 'm', date: null, done: null, flag: false }));
-  ['Paseo largo al salir de trabajar. Hacía frío, pero volví con la cabeza despejada.', 'Terminé el libro. Me quedo con la idea de hacer menos cosas y mejor.', 'Llamé a casa. Hablamos una hora y se me pasó volando.', 'Día lento. Dormí poco y se notó. Mañana, a la cama antes de las once.', 'Por fin me salió la canción entera sin parar.'].forEach((x, i) => { s.journal[key(plus(now, -[1, 2, 4, 7, 11][i]))] = x; });
   return s;
 }
 
@@ -92,7 +92,7 @@ export function save() {
   if (DEMO) return true;
   try { localStorage.setItem(KEY, JSON.stringify(S)); return true; } catch (e) { onFail(); return false; }
 }
-export const isEmpty = () => !S.habits.length && !S.tasks.length && !S.goals.length && !Object.keys(S.journal).length;
+export const isEmpty = () => !S.habits.length && !S.tasks.length && !S.goals.length;
 
 export const habitsOn = k => S.habits.filter(x => (x.from <= k && (!x.to || k < x.to)) || (S.marks[k] || {})[x.id]);
 export const units = (x, k) => (S.marks[k] || {})[x.id] || 0;
@@ -155,7 +155,7 @@ export function model() {
   S.goals.forEach(g => { m.goals[g.id] = Math.min(1, g.now / g.target); });
   live().forEach(x => { info.dots[x.id] = week.map(k => isDone(x, k)); });
   const inYear = k => k && k.startsWith(y + '-');
-  m.nums = [streak, habitsDone, S.tasks.filter(q => inYear(q.done)).length, Object.keys(S.journal).filter(inYear).length, Object.entries(S.energy).filter(([k, v]) => inYear(k) && v >= 70).length, S.goals.filter(g => g.now >= g.target).length];
-  info.nums = [streak === 1 ? 'día seguido' : 'días seguidos', 'hábitos hechos', 'tareas hechas', 'páginas de diario', 'días con buena energía', 'metas logradas'];
+  m.nums = [streak, habitsDone, S.tasks.filter(q => inYear(q.done)).length, S.goals.filter(g => g.now >= g.target).length];
+  info.nums = [streak === 1 ? 'día seguido' : 'días seguidos', 'hábitos hechos', 'tareas hechas', 'metas logradas'];
   return { m, info };
 }

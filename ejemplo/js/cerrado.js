@@ -1,16 +1,15 @@
-// Secciones del ejemplo público. Hábitos y Tareas enseñan una muestra; Metas y Diario vienen con la app
+// Secciones del ejemplo público. Hábitos y Tareas enseñan una muestra; Metas viene con la app
 import { h, icon, key, parse, plus, monday, fmt, today, buzz, calm, LETTERS } from './util.js';
 import { S, cat, live, units, isDone, setUnits, save } from './store.js';
 import { flip, toast } from './ui.js';
 import { taskForm } from './forms.js';
 import { dissolve, sparks } from './dust.js';
+import { hechas, selector, cuantas, viendoHechas } from './hechas.js';
 const COMPRA = '';
 const boton = () => h('a', { class: 'btn main', href: '../app/', target: '_top' }, 'Abrir Lumbre');
 const hoja = (n, titulo, texto) => root => root.replaceChildren(h('div', { class: 'cerrado' }, h('section', { class: 'card' }, icon(n), h('h1', {}, titulo), h('p', {}, texto), boton(), h('p', { class: 'note' }, 'Esta sección viene con la app completa. En el ejemplo puedes tocar Visión, Hoy, Hábitos, Tareas y Apuntar.'))));
 const resto = (i, texto) => h('section', { class: 'card hrach', style: { '--i': i } }, h('div', { class: 'top' }, h('h2', {}, 'Y en la app')), h('p', { class: 'soft', style: { margin: '4px 0 18px', 'font-size': '16px' } }, texto), boton());
 export const metas = hoja('target', 'Metas', 'Lo que quieres conseguir este año, con su avance.');
-export const diario = hoja('page', 'Diario', 'Una página para cada día, con buscador.');
-export const saveDiary = () => {};
 
 const FUERA = ['d2', 'd4', 'd6'];
 // Que ningún hábito de la muestra salga con la semana vacía
@@ -41,9 +40,9 @@ export function tareas(root) {
   function body() {
     const k = today(), pend = S.tasks.filter(t => t.date && (!t.done || busy.has(t.id))).sort((a, b) => a.date.localeCompare(b.date));
     const cols = [['Hoy', t => t.date <= k, k, 'Nada pendiente para hoy.'], ['Próximos días', t => t.date > k && t.date <= key(plus(new Date(), 14)), key(plus(new Date(), 1)), 'Días despejados.']];
-    return [h('header', { class: 'vhead', 'data-flip': 'head' }, h('h1', {}, 'Tareas')),
-      h('div', { class: 'cols', style: { 'grid-template-columns': 'repeat(auto-fit,minmax(min(100%,280px),1fr))' } }, cols.map(([name, f, date, none], i) => { const q = pend.filter(f); return h('section', { class: 'card col', style: { '--i': i }, 'aria-label': name }, h('div', { class: 'top' }, h('h2', {}, name, h('small', {}, q.length || '')), h('button', { class: 'round', 'data-f': 'n' + i, 'aria-label': 'Nueva tarea: ' + name, onclick: () => taskForm(null, { date }, paint) }, icon('plus'))), q.length ? h('ul', {}, q.map(row)) : h('p', { class: 'soft empty' }, none)); }),
-        resto(2, 'Filtros por área, lo que dejas para algún día y todo lo que ya has hecho.'))];
+    return [h('header', { class: 'vhead', 'data-flip': 'head' }, h('h1', {}, 'Tareas'), selector(cuantas(t => !busy.has(t.id)), paint)),
+      viendoHechas() ? hechas(() => true, paint) : h('div', { class: 'cols', style: { 'grid-template-columns': 'repeat(auto-fit,minmax(min(100%,280px),1fr))' } }, cols.map(([name, f, date, none], i) => { const q = pend.filter(f); return h('section', { class: 'card col', style: { '--i': i }, 'aria-label': name }, h('div', { class: 'top' }, h('h2', {}, name, h('small', {}, q.length || '')), h('button', { class: 'round', 'data-f': 'n' + i, 'aria-label': 'Nueva tarea: ' + name, onclick: () => taskForm(null, { date }, paint) }, icon('plus'))), q.length ? h('ul', {}, q.map(row)) : h('p', { class: 'soft empty' }, none)); }),
+        resto(2, 'Filtros por área, tareas importantes y lo que dejas para algún día.'))];
   }
   el.append(...body()); root.replaceChildren(el);
 }

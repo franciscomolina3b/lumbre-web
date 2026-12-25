@@ -42,7 +42,7 @@ export function hoy(root, ctx) {
     h('button', { class: 'box', 'data-f': 'c' + t.id, 'aria-label': 'Completar ' + t.name, onclick: () => complete(t, row) }, h('i', {}, icon('check'))),
     h('button', { class: 'tmain', onclick: () => editTask(t) }, h('span', { class: 'tname' }, t.name), h('small', {}, h('i', { class: 'sw', style: { '--c': cat(t.cat).color } }), cat(t.cat).name + (t.date < day ? ', pendiente desde el ' + fmt(parse(t.date), { weekday: 'short', day: 'numeric' }) : ''))),
     h('button', { class: 'flag' + (t.flag ? ' on' : ''), 'data-f': 'f' + t.id, 'aria-pressed': String(t.flag), 'aria-label': 'Importante: ' + t.name, onclick: () => { t.flag = !t.flag; save(); paint(); } }, icon('flag'))); return row; };
-  let open = false;
+  let open = true;
   function tasksBody() {
     const pend = S.tasks.filter(t => (!t.done || busy.has(t.id)) && t.date && t.date <= day).sort((a, b) => b.flag - a.flag), did = S.tasks.filter(t => t.done === day && !busy.has(t.id));
     return [h('div', { class: 'top' }, h('h2', {}, 'Tareas'), h('button', { class: 'round', 'aria-label': 'Nueva tarea', onclick: () => editTask() }, icon('plus'))),

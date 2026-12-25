@@ -3,16 +3,16 @@ import { S, DEMO, clean, replace, reload, save, setOnFail, isEmpty, dayState, ui
 import { dialog, close, toast, tips } from './ui.js';
 import { vision } from './vision.js';
 import { hoy, clock } from './hoy.js';
-import { habitos, tareas, metas, diario, saveDiary } from './cerrado.js';
+import { habitos, tareas, metas } from './cerrado.js';
 import { apuntar } from './apuntar.js';
 import { habitForm } from './forms.js';
 
-const VIEWS = { vision: ['Visión', 'flame', vision], hoy: ['Hoy', 'sun', hoy], habitos: ['Hábitos', 'bars', habitos], tareas: ['Tareas', 'list', tareas], metas: ['Metas', 'target', metas], diario: ['Diario', 'page', diario] };
-const EXTRA = ['tareas', 'metas', 'diario'];
+const VIEWS = { vision: ['Visión', 'flame', vision], hoy: ['Hoy', 'sun', hoy], habitos: ['Hábitos', 'bars', habitos], tareas: ['Tareas', 'list', tareas], metas: ['Metas', 'target', metas] };
+const EXTRA = ['tareas', 'metas'];
 const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const ctx = {
-  refresh: () => { saveDiary(); paint(); },
+  refresh: () => paint(),
   // La habitación se caldea con lo hecho hoy y con tu energía
   heat: () => { const d = dayState(); document.documentElement.style.setProperty('--heat', (.25 + .5 * d.ratio + .25 * (d.energy ?? 50) / 100).toFixed(3)); },
 };
@@ -62,7 +62,7 @@ function go() {
     requestAnimationFrame(() => requestAnimationFrame(show)); setTimeout(show, 400);
   }));
 }
-addEventListener('hashchange', () => { saveDiary(); if ($('dlg').open) $('dlg').close(); $('toast').classList.remove('on'); $('tip').hidden = true; go(); });
+addEventListener('hashchange', () => { if ($('dlg').open) $('dlg').close(); $('toast').classList.remove('on'); $('tip').hidden = true; go(); });
 
 function more() {
   dialog('Más', h('div', { class: 'sheet' }, EXTRA.map(id => h('a', { href: '#' + id, onclick: close, 'aria-current': id === view() ? 'page' : null }, icon(VIEWS[id][1]), VIEWS[id][0])), h('button', { onclick: data }, icon('box'), 'Tus datos')), h('div', { class: 'acts' }, h('button', { class: 'btn', onclick: close }, 'Cerrar')));
@@ -98,6 +98,12 @@ function offer() { const s = $('instala'); if (s && prompt0) s.replaceChildren(h
 function data() {
   dialog('Es un ejemplo', h('p', {}, 'Tócalo todo sin miedo: los datos son inventados y lo que cambies se borra al cerrarlo.'), prompt0 ? h('div', { class: 'stack' }, h('button', { class: 'btn main', onclick: () => { prompt0.prompt(); prompt0 = null; close(); } }, 'Poner el icono')) : '', h('div', { class: 'acts' }, h('button', { class: 'btn', onclick: close }, 'Cerrar')));
 }
+// El diario ya no está en la app; quien escribió en él puede llevarse sus páginas
+function paginas() { descarga(new File([Object.keys(S.journal).sort().map(k => k + '\n' + S.journal[k]).join('\n\n')], 'lumbre-diario.txt', { type: 'text/plain' }), 'Diario enviado a tus descargas'); }
+async function descarga(f, dicho) {
+  if (ios && navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f] }); close(); toast('Compartido'); } catch (e) { if (e.name !== 'AbortError') { close(); toast('No se ha podido guardar'); } } return; }
+  const u = URL.createObjectURL(f), a = h('a', { href: u, download: f.name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 2e4); close(); toast(dicho);
+}
 function backup() { close(); toast('El ejemplo no guarda datos'); }
 $('file').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return; let o = null; try { o = clean(JSON.parse(await f.text())); } catch (x) {}
@@ -108,6 +114,6 @@ $('file').onchange = async e => {
 setOnFail(() => toast('No se ha podido guardar. Libera espacio o sal del modo privado.'));
 
 function tickClock() { if (today() !== shownDay) { shownDay = today(); if (!$('dlg').open) paint(); else shownDay = ''; return; } const c = document.querySelector('.clock'); if (c) c.textContent = clock(); }
-setInterval(tickClock, 5000); document.addEventListener('visibilitychange', () => { if (document.hidden) saveDiary(); else tickClock(); }); addEventListener('pagehide', () => saveDiary());
+setInterval(tickClock, 5000); document.addEventListener('visibilitychange', () => { if (!document.hidden) tickClock(); });
 addEventListener('storage', e => { if (e.key === 'lumbre.v2' && !DEMO) { reload(); paint(); } });
 tips(); paint(true);

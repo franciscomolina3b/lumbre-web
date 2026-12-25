@@ -6,16 +6,15 @@ import { hoy, clock } from './hoy.js';
 import { habitos } from './habitos.js';
 import { tareas } from './tareas.js';
 import { metas } from './metas.js';
-import { diario, saveDiary } from './diario.js';
 import { apuntar } from './apuntar.js';
 import { habitForm } from './forms.js';
 
-const VIEWS = { vision: ['Visión', 'flame', vision], hoy: ['Hoy', 'sun', hoy], habitos: ['Hábitos', 'bars', habitos], tareas: ['Tareas', 'list', tareas], metas: ['Metas', 'target', metas], diario: ['Diario', 'page', diario] };
-const EXTRA = ['tareas', 'metas', 'diario'];
+const VIEWS = { vision: ['Visión', 'flame', vision], hoy: ['Hoy', 'sun', hoy], habitos: ['Hábitos', 'bars', habitos], tareas: ['Tareas', 'list', tareas], metas: ['Metas', 'target', metas] };
+const EXTRA = ['tareas', 'metas'];
 const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const ctx = {
-  refresh: () => { saveDiary(); paint(); },
+  refresh: () => paint(),
   // La habitación se caldea con lo hecho hoy y con tu energía
   heat: () => { const d = dayState(); document.documentElement.style.setProperty('--heat', (.25 + .5 * d.ratio + .25 * (d.energy ?? 50) / 100).toFixed(3)); },
 };
@@ -65,7 +64,7 @@ function go() {
     requestAnimationFrame(() => requestAnimationFrame(show)); setTimeout(show, 400);
   }));
 }
-addEventListener('hashchange', () => { saveDiary(); if ($('dlg').open) $('dlg').close(); $('toast').classList.remove('on'); $('tip').hidden = true; go(); });
+addEventListener('hashchange', () => { if ($('dlg').open) $('dlg').close(); $('toast').classList.remove('on'); $('tip').hidden = true; go(); });
 
 function more() {
   dialog('Más', h('div', { class: 'sheet' }, EXTRA.map(id => h('a', { href: '#' + id, onclick: close, 'aria-current': id === view() ? 'page' : null }, icon(VIEWS[id][1]), VIEWS[id][0])), h('button', { onclick: data }, icon('box'), 'Tus datos')), h('div', { class: 'acts' }, h('button', { class: 'btn', onclick: close }, 'Cerrar')));
@@ -100,15 +99,18 @@ let prompt0 = null; addEventListener('beforeinstallprompt', e => { e.preventDefa
 function offer() { const s = $('instala'); if (s && prompt0) s.replaceChildren(h('button', { class: 'btn', onclick: () => { prompt0.prompt(); prompt0 = null; s.replaceChildren(); } }, 'Instalar la app')); }
 function data() {
   dialog('Tus datos', h('p', {}, 'Todo se guarda solo en este dispositivo. No se sincroniza y se pierde si borras los datos del navegador, así que guarda una copia de vez en cuando.'),
-    h('div', { class: 'stack' }, h('button', { class: 'btn main', onclick: backup }, 'Guardar una copia'), h('button', { class: 'btn', onclick: () => $('file').click() }, 'Restaurar una copia'), prompt0 && h('button', { class: 'btn', onclick: () => { prompt0.prompt(); prompt0 = null; close(); } }, 'Instalar la app')),
+    h('div', { class: 'stack' }, h('button', { class: 'btn main', onclick: backup }, 'Guardar una copia'), h('button', { class: 'btn', onclick: () => $('file').click() }, 'Restaurar una copia'), prompt0 && h('button', { class: 'btn', onclick: () => { prompt0.prompt(); prompt0 = null; close(); } }, 'Instalar la app'), Object.keys(S.journal).length ? h('button', { class: 'btn', onclick: paginas }, 'Descargar mi diario') : ''),
     standalone ? '' : h('p', { class: 'note' }, 'Para instalarla en iPhone: abre esta página en Safari, toca Compartir y «Añadir a pantalla de inicio». La app instalada empieza vacía, así que guarda antes una copia y restáurala allí. En Android: menú de Chrome, «Instalar aplicación».'),
     h('div', { class: 'acts' }, h('button', { class: 'btn', onclick: close }, 'Cerrar')));
 }
-async function backup() {
-  saveDiary();
-  const f = new File([JSON.stringify(S)], 'lumbre-copia-' + today() + '.json', { type: 'application/json' });
-  if (ios && navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f] }); close(); toast('Copia compartida'); } catch (e) { if (e.name !== 'AbortError') { close(); toast('No se ha podido guardar la copia'); } } return; }
-  const u = URL.createObjectURL(f), a = h('a', { href: u, download: f.name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 2e4); close(); toast('Copia enviada a tus descargas');
+// El diario ya no está en la app; quien escribió en él puede llevarse sus páginas
+function paginas() { descarga(new File([Object.keys(S.journal).sort().map(k => k + '\n' + S.journal[k]).join('\n\n')], 'lumbre-diario.txt', { type: 'text/plain' }), 'Diario enviado a tus descargas'); }
+async function descarga(f, dicho) {
+  if (ios && navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f] }); close(); toast('Compartido'); } catch (e) { if (e.name !== 'AbortError') { close(); toast('No se ha podido guardar'); } } return; }
+  const u = URL.createObjectURL(f), a = h('a', { href: u, download: f.name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 2e4); close(); toast(dicho);
+}
+function backup() {
+  descarga(new File([JSON.stringify(S)], 'lumbre-copia-' + today() + '.json', { type: 'application/json' }), 'Copia enviada a tus descargas');
 }
 $('file').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return; let o = null; try { o = clean(JSON.parse(await f.text())); } catch (x) {}
@@ -119,7 +121,7 @@ $('file').onchange = async e => {
 setOnFail(() => toast('No se ha podido guardar. Libera espacio o sal del modo privado.'));
 
 function tickClock() { if (today() !== shownDay) { shownDay = today(); if (!$('dlg').open) paint(); else shownDay = ''; return; } const c = document.querySelector('.clock'); if (c) c.textContent = clock(); }
-setInterval(tickClock, 5000); document.addEventListener('visibilitychange', () => { if (document.hidden) saveDiary(); else tickClock(); }); addEventListener('pagehide', () => saveDiary());
+setInterval(tickClock, 5000); document.addEventListener('visibilitychange', () => { if (!document.hidden) tickClock(); });
 addEventListener('storage', e => { if (e.key === 'lumbre.v2' && !DEMO) { reload(); paint(); } });
 if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});
 tips(); paint(true);
